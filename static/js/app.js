@@ -28,6 +28,9 @@ const detailStars = document.getElementById('detail-stars');
 const detailIngredientsList = document.getElementById('detail-ingredients-list');
 const detailTags = document.getElementById('detail-tags');
 const detailInstructionsText = document.getElementById('detail-instructions-text');
+const detailNotesText = document.getElementById('detail-notes-text');
+const btnNotesFeedback = document.getElementById('notes-feedback');
+const btnSaveNotes = document.getElementById('btn-save-notes');
 const imageUploadInput = document.getElementById('image-upload-input');
 const btnRemoveImage = document.getElementById('btn-remove-image');
 const btnDeleteRecipe = document.getElementById('btn-delete-recipe');
@@ -199,6 +202,10 @@ function openDetail(recipeId) {
     // Instructions
     detailInstructionsText.innerHTML = formatInstructions(recipe.instructions || 'No instructions available.');
 
+    // Notes
+    detailNotesText.value = recipe.notes || '';
+    btnNotesFeedback.style.display = 'none';
+
     modalDetail.style.display = 'flex';
 }
 
@@ -229,6 +236,34 @@ async function setRating(rating) {
         renderGrid();
     } catch (err) {
         alert('Failed to update rating: ' + err.message);
+    }
+}
+
+// --- Notes ---
+let notesFeedbackTimer = null;
+
+async function saveNotes() {
+    if (!currentRecipeId) return;
+
+    const notes = detailNotesText.value.trim();
+    try {
+        const result = await api(`/api/recipes/${currentRecipeId}/notes`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes }),
+        });
+        detailNotesText.value = result.notes;
+        // Update local state
+        const recipe = allRecipes.find(r => r.id === currentRecipeId);
+        if (recipe) recipe.notes = result.notes;
+        // Brief "Saved" feedback
+        btnNotesFeedback.style.display = 'inline';
+        clearTimeout(notesFeedbackTimer);
+        notesFeedbackTimer = setTimeout(() => {
+            btnNotesFeedback.style.display = 'none';
+        }, 2000);
+    } catch (err) {
+        alert('Failed to save notes: ' + err.message);
     }
 }
 
@@ -404,6 +439,7 @@ btnSubmitRecipe.addEventListener('click', submitRecipe);
 btnClearFilter.addEventListener('click', clearFilter);
 btnRemoveImage.addEventListener('click', removeImage);
 btnDeleteRecipe.addEventListener('click', deleteRecipe);
+btnSaveNotes.addEventListener('click', saveNotes);
 
 // Enter key in URL input
 recipeUrlInput.addEventListener('keydown', e => {

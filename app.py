@@ -5,7 +5,8 @@ import uuid
 from urllib.parse import urlparse
 from flask import Flask, request, jsonify, render_template
 from database import init_db, add_recipe, get_all_recipes, get_recipe, \
-    update_rating, update_image, filter_recipes, delete_recipe, get_all_ingredient_names
+    update_rating, update_image, update_notes, filter_recipes, delete_recipe, \
+    get_all_ingredient_names
 from scraper import scrape_recipe, download_image, _validate_image_content
 from shopping import combine_ingredients
 
@@ -88,6 +89,7 @@ def _check_scrape_rate_limit():
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5MB
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+MAX_NOTES_LENGTH = 5000  # characters
 
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
@@ -190,6 +192,24 @@ def api_update_rating(recipe_id):
 
     update_rating(recipe_id, rating)
     return jsonify({'id': recipe_id, 'rating': rating})
+
+
+@app.route('/api/recipes/<int:recipe_id>/notes', methods=['PUT'])
+def api_update_notes(recipe_id):
+    recipe = get_recipe(recipe_id)
+    if recipe is None:
+        return jsonify({'error': 'Recipe not found'}), 404
+
+    data = request.get_json()
+    if not data or 'notes' not in data or not isinstance(data['notes'], str):
+        return jsonify({'error': 'notes (string) is required'}), 400
+
+    notes = data['notes'].strip()
+    if len(notes) > MAX_NOTES_LENGTH:
+        return jsonify({'error': f'Notes are too long. Maximum length is {MAX_NOTES_LENGTH} characters.'}), 400
+
+    update_notes(recipe_id, notes)
+    return jsonify({'id': recipe_id, 'notes': notes})
 
 
 @app.route('/api/recipes/<int:recipe_id>/image', methods=['POST'])
