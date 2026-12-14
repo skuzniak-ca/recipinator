@@ -14,6 +14,7 @@ Recipinator is a locally hosted recipe database that runs on your local network.
 - **URL scraping** - paste a link and the app extracts title, ingredients, instructions, and hero image (JSON-LD first, HTML fallback)
 - **Ingredient filtering** - search by one or more ingredients using an autocomplete dropdown with checkboxes (AND logic; selecting chicken and cheese returns recipes containing both)
 - **Star ratings** - rate recipes 0-5 stars
+- **Recipe notes** - jot substitutions, tweaks, and memories on any recipe
 - **Image support** - auto-scraped hero images, or upload your own (png/jpg/gif/webp, 5 MB max)
 - **Bookmarklet** - save recipes from your browser with one tap (setup for your browser at `/bookmarklet`)
 - **Shopping list** - pick a set of recipes and get a combined ingredient list at `/shopping`; same ingredient in different units is converted into one line where possible (with a small density table to merge weight + volume of things like flour or sugar), with Copy and Print buttons
@@ -105,6 +106,7 @@ recipinator/
 | GET | `/api/recipes/<id>` | Single recipe detail |
 | POST | `/api/recipes` | Add recipe (`{"url": "..."}`) |
 | PUT | `/api/recipes/<id>/rating` | Set rating (`{"rating": 4}`) |
+| PUT | `/api/recipes/<id>/notes` | Save notes (`{"notes": "..."}`) |
 | POST | `/api/recipes/<id>/image` | Upload image (multipart) |
 | DELETE | `/api/recipes/<id>/image` | Remove image |
 | DELETE | `/api/recipes/<id>` | Delete recipe |

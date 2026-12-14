@@ -24,6 +24,7 @@ def init_db():
             instructions TEXT,
             rating INTEGER DEFAULT 0 CHECK(rating >= 0 AND rating <= 5),
             image_filename TEXT,
+            notes TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -38,7 +39,18 @@ def init_db():
         CREATE INDEX IF NOT EXISTS idx_ingredients_name ON ingredients(name);
         CREATE INDEX IF NOT EXISTS idx_ingredients_recipe_id ON ingredients(recipe_id);
     ''')
-    conn.commit()
+    # Migration: CREATE TABLE IF NOT EXISTS doesn't add columns to existing DBs
+    conn.close()
+    _migrate()
+
+
+def _migrate():
+    """Add columns introduced after the initial schema, if missing."""
+    conn = get_db()
+    columns = {row['name'] for row in conn.execute('PRAGMA table_info(recipes)')}
+    if 'notes' not in columns:
+        conn.execute('ALTER TABLE recipes ADD COLUMN notes TEXT')
+        conn.commit()
     conn.close()
 
 
@@ -120,6 +132,14 @@ def update_image(recipe_id, filename):
     """Set the image filename for a recipe."""
     conn = get_db()
     conn.execute('UPDATE recipes SET image_filename = ? WHERE id = ?', (filename, recipe_id))
+    conn.commit()
+    conn.close()
+
+
+def update_notes(recipe_id, notes):
+    """Set the user notes for a recipe."""
+    conn = get_db()
+    conn.execute('UPDATE recipes SET notes = ? WHERE id = ?', (notes, recipe_id))
     conn.commit()
     conn.close()
 
